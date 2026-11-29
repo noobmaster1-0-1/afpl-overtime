@@ -20,13 +20,24 @@ A sample employee-list file can be downloaded from the application.
 
 ## Overtime calculation
 
-- **Normal working day:** Time outside the standard 08:00–17:00 working period is counted as overtime.
-- **Government holiday or weekly off-day:** The elapsed time is reduced by a 60-minute break. The result cannot be negative.
-- **Overnight work:** An OUT time earlier than the IN time is treated as ending on the following day.
-- **14:00–22:00 shift:** For employee IDs 33144 and 33040, the application may ask whether the entry belongs to this shift when the entered times are close to the shift hours.
+The employee list assigns each employee a shift code:
 
-The calculation is shown in hours. Please verify the result against the applicable attendance and overtime rules before submitting the form.
+- **G — General:** 08:00–17:00, including a 1-hour lunch break. For a normal working day, time outside 08:00–17:00 is overtime.
+- **N — Noon:** 14:00–22:00, with no regular break. If work continues beyond 23:00, 1 hour is deducted for dinner.
+- **E — Evening:** starts at 17:00. Enter the employee's scheduled end time in the `Shift End` column (for example, `01:00` or `02:00`). The app supports shifts that continue past midnight.
 
+For government holidays and weekly off-days, elapsed time is reduced by 60 minutes. An OUT time earlier than IN is treated as ending on the following day.
+
+## Employee and template files
+
+- Employee list: `.xlsx`, `.xls` or `.csv`
+- Overtime template: `.xlsx`
+- Required employee-list columns: `ID`, `Name` and `Shift`
+- Accepted shift values: `G`, `N` or `E`
+- Optional employee-list column: `Section` or `Work Station`
+- `Shift End` is required for E-shift employees and ignored for G and N.
+
+The application includes a downloadable sample employee-list format with example rows for all three shifts. Replace the example employees with the actual employee data. Each department can provide its own overtime workbook. Review the detected cell mapping before generating a form. The available number of entries depends on the rows detected in the uploaded template.
 ## Employee and template files
 
 - Employee list: `.xlsx`, `.xls` or `.csv`
