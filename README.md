@@ -7,7 +7,7 @@ The application is intended for use with department-specific employee lists and 
 ## Using the application
 
 1. Open the website in a modern browser.
-2. Upload the employee list. The first worksheet must contain **ID** and **Name** columns. A section or work-station column can also be included.
+2. Upload the employee list. The first worksheet must contain **ID**, **Name** and **Shift** columns. Use G, N or E for the shift; add **Shift End** for E-shift employees.
 3. Enter the department name.
 4. Upload the department's overtime form in `.xlsx` format.
 5. Review the detected worksheet and cell mappings. Correct any cell references that do not match the template.
@@ -38,15 +38,6 @@ For government holidays and weekly off-days, elapsed time is reduced by 60 minut
 - `Shift End` is required for E-shift employees and ignored for G and N.
 
 The application includes a downloadable sample employee-list format with example rows for all three shifts. Replace the example employees with the actual employee data. Each department can provide its own overtime workbook. Review the detected cell mapping before generating a form. The available number of entries depends on the rows detected in the uploaded template.
-## Employee and template files
-
-- Employee list: `.xlsx`, `.xls` or `.csv`
-- Overtime template: `.xlsx`
-- Required employee-list columns: `ID` and `Name`
-- Optional employee-list column: `Section` or `Work Station`
-
-Each department can provide its own workbook. The application attempts to identify the relevant fields and data rows; the detected mapping should be checked before generating a form. The available number of employee entries depends on the rows detected in the uploaded template.
-
 ## Data handling
 
 Employee lists and overtime templates are processed in the browser. The application does not upload these files to an application server or store them in a database. The Excel libraries are loaded from the jsDelivr CDN, so an internet connection is required when opening the application.
