@@ -1,5 +1,7 @@
 # AFPL Overtime Form Generator
 
+Developed and maintained by **Ashraful Islam Rafi**.
+
 A browser-based tool for preparing overtime and off-day approval forms using the Excel template provided by each department.
 
 The application is intended for use with department-specific employee lists and overtime forms. It fills the uploaded workbook and exports a completed Excel file.
