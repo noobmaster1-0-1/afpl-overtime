@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Overtime Form Generator</title>
+<title>AFPL Overtime Form Generator</title>
 <meta name="description" content="Generate department-specific overtime Excel forms in your browser.">
 <style>
 :root{--bg:#101416;--panel:#171e20;--panel2:#1d2729;--line:#2a393b;--text:#e8eeee;--muted:#91a3a3;--teal:#6bc6b4;--teal2:#173d38;--danger:#ff8585;--input:#11191b}
@@ -19,11 +19,12 @@ h1{font-size:clamp(27px,4vw,38px);letter-spacing:-1.2px;margin:0 0 8px}h1 span{c
 .tablewrap{overflow:auto;border:1px solid var(--line);border-radius:9px}table{border-collapse:collapse;width:100%;min-width:650px;font-size:12px}th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{background:#202b2d;color:#aebfbd;font-weight:600}tr:last-child td{border:0}.empty{padding:18px;text-align:center;color:var(--muted)}
 .hidden{display:none!important}.sectiontitle{margin:0 0 12px;font-size:13px;color:#c6d3d1}.inline{display:flex;gap:8px;align-items:center}.inline>*{flex:1}.employee-row{display:grid;grid-template-columns:1fr 1fr 1fr 1fr auto;gap:8px;align-items:end}
 @media(max-width:850px){.layout{grid-template-columns:1fr}.side{position:static}.steps{grid-template-columns:1fr 1fr}}@media(max-width:560px){.shell{padding:20px 13px}.grid2{grid-template-columns:1fr}.employee-row{grid-template-columns:1fr 1fr}.top{margin-bottom:22px}.card{padding:14px}}
+ .footer{margin-top:26px;padding:18px 8px 4px;border-top:1px solid var(--line);text-align:center;color:var(--muted);font-size:12px}.footer strong{color:var(--text);font-weight:600}
 </style>
 </head>
 <body>
 <div class="shell">
-<header class="top"><div class="brand"><div class="logo">OT</div><div><strong>Overtime Studio</strong><br><small>Excel form generator</small></div></div><div class="pill">BROWSER-BASED · NO LOGIN</div></header>
+<header class="top"><div class="brand"><div class="logo">OT</div><div><strong>AFPL Overtime Form Generator</strong><br><small>Excel form generator</small></div></div><div class="pill">BROWSER-BASED · NO LOGIN</div></header>
 <h1>Overtime forms, <span>your format.</span></h1>
 <p class="intro">Upload your employee list and the department's own Excel template. The app detects the layout, lets you review the cell mapping, then fills and downloads the original workbook.</p>
 <div class="steps"><div class="step"><b>01</b> Upload employee list</div><div class="step"><b>02</b> Set department & template</div><div class="step"><b>03</b> Add overtime entries</div><div class="step"><b>04</b> Preview & download</div></div>
@@ -54,7 +55,8 @@ h1{font-size:clamp(27px,4vw,38px);letter-spacing:-1.2px;margin:0 0 8px}h1 span{c
 </main>
 <aside class="side"><section class="card"><h2>Form summary</h2><div class="stat"><span>Employees loaded</span><strong id="countEmployees">0</strong></div><div class="stat"><span>Entries added</span><strong id="countEntries">0</strong></div><div class="stat"><span>Department</span><strong id="summaryDept">—</strong></div><div class="stat"><span>Template capacity</span><strong id="capacity">—</strong></div></section>
 <section class="card"><h2>Calculation rules</h2><p class="note">G: 08:00–17:00, with a 1-hour lunch break. N: 14:00–22:00, no regular break; deduct 1 hour for dinner when work continues beyond 23:00. E: starts at 17:00; its scheduled end time is entered per employee in the employee list. For normal days, time outside the employee’s scheduled shift counts as overtime. Holiday / off-day: elapsed time minus 60 minutes. Overnight work is supported.</p></section>
-<section class="card"><h2>Privacy</h2><p class="note">Files are processed in this browser. They are not sent to a server or saved to a database. Download your output before closing the page.</p></section></aside></div></div>
+<section class="card"><h2>Privacy</h2><p class="note">Files are processed in this browser. They are not sent to a server or saved to a database. Download your output before closing the page.</p></section></aside></div><footer class="footer">Developed and maintained by <strong>Ashraful Islam Rafi</strong></footer>
+</div>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
