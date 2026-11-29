@@ -13,7 +13,7 @@ The application is intended for use with department-specific employee lists and 
 3. Enter the department name.
 4. Upload the department's overtime form in `.xlsx` format.
 5. Review the detected worksheet and cell mappings. Correct any cell references that do not match the template.
-6. Enter the work date, day type and purpose of the extra work.
+6. Select the work date. Bangladesh public holidays are detected automatically; choose an office / weekly off-day manually when needed. Enter a separate purpose for each employee.
 7. Select employees, enter their IN and OUT times, and add any remarks.
 8. Review the entries and generate the preview.
 9. Download the completed Excel workbook and check it before submission.
@@ -26,7 +26,7 @@ The employee list assigns each employee a shift code:
 
 - **G — General:** 08:00–17:00, including a 1-hour lunch break. For a normal working day, time outside 08:00–17:00 is overtime.
 - **N — Noon:** 14:00–22:00, with no regular break. If work continues beyond 23:00, 1 hour is deducted for dinner.
-- **E — Evening:** starts at 17:00. Enter the employee's scheduled end time in the `Shift End` column (for example, `01:00` or `02:00`). The app supports shifts that continue past midnight.
+- **E — Evening:** starts at 17:00. The scheduled end time will be configured after the shift duration is confirmed. Until then, E-shift overtime calculations are held back.
 
 For government holidays and weekly off-days, elapsed time is reduced by 60 minutes. An OUT time earlier than IN is treated as ending on the following day.
 
@@ -37,9 +37,9 @@ For government holidays and weekly off-days, elapsed time is reduced by 60 minut
 - Required employee-list columns: `ID`, `Name` and `Shift`
 - Accepted shift values: `G`, `N` or `E`
 - Optional employee-list column: `Section` or `Work Station`
-- `Shift End` is required for E-shift employees and ignored for G and N.
+- The employee list only needs the `Shift` code for now. E-shift calculation will be enabled after its scheduled end time is confirmed.
 
-The application includes a downloadable sample employee-list format with example rows for all three shifts. Replace the example employees with the actual employee data. Each department can provide its own overtime workbook. Review the detected cell mapping before generating a form. The available number of entries depends on the rows detected in the uploaded template.
+The application includes a downloadable sample employee-list format with example rows for all three shifts. Each employee can have a different purpose, or reuse the previous employee's purpose and IN/OUT times through the confirmation prompt. Replace the example employees with the actual employee data. Each department can provide its own overtime workbook. Review the detected cell mapping before generating a form. The available number of entries depends on the rows detected in the uploaded template.
 ## Data handling
 
 Employee lists and overtime templates are processed in the browser. The application does not upload these files to an application server or store them in a database. The Excel libraries are loaded from the jsDelivr CDN, so an internet connection is required when opening the application.
