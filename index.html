@@ -26,13 +26,13 @@ h1{font-size:clamp(27px,4vw,38px);letter-spacing:-1.2px;margin:0 0 8px}h1 span{c
 <div class="shell">
 <header class="top"><div class="brand"><div class="logo">OT</div><div><strong>AFPL Overtime Studio</strong><br><small>Excel form generator</small></div></div><div class="pill">BROWSER-BASED · NO LOGIN</div></header>
 <h1>Overtime forms, <span>your format.</span></h1>
-<p class="intro">Upload your employee list and the department's own Excel template. The app detects the layout, lets you review the cell mapping, then fills and downloads the original workbook.</p>
+<p class="intro">Upload your employee list. The official AFPL Excel template loads automatically; you can optionally choose another template. Add overtime entries, review the mapping, then download the completed workbook.</p>
 <div class="steps"><div class="step"><b>01</b> Upload employee list</div><div class="step"><b>02</b> Set department & template</div><div class="step"><b>03</b> Add overtime entries</div><div class="step"><b>04</b> Preview & download</div></div>
 <div class="layout"><main class="main">
 <section class="card"><div class="cardhead"><h2>01 · Employee list</h2><span class="tag">XLSX / XLS / CSV</span></div>
 <div class="grid2"><div class="field"><label>Upload List.xlsx</label><input id="listFile" type="file" accept=".xlsx,.xls,.csv"><div class="hint">Required: ID, Name and Shift (G, N or E). Optional: Section / Work Station and Shift End (required for E).</div><button class="btn" type="button" id="sampleList">Download sample employee-list format</button></div><div class="field"><label>Department name</label><input id="department" placeholder="e.g. Mechanical Maintenance"><div class="hint">Free text — type any department or unit name.</div></div></div><div id="listStatus" class="status">No employee list loaded.</div></section>
 <section class="card"><div class="cardhead"><h2>02 · Department template</h2><span class="tag">YOUR FORMAT</span></div>
-<div class="field"><label>Upload overtime Excel template</label><input id="templateFile" type="file" accept=".xlsx"><div class="hint">Use the official AFPL Form_template.xlsx. The form layout and cell positions are pre-configured.</div></div><div id="templateStatus" class="status">No template loaded.</div>
+<div class="field"><label>Use another Excel template (optional)</label><input id="templateFile" type="file" accept=".xlsx"><div class="hint">The official AFPL Form_template.xlsx is loaded automatically when this page opens. Upload another .xlsx only if you want to override it for this session.</div></div><div id="templateStatus" class="status">Loading the official AFPL template…</div>
 <div id="mappingBox" class="hidden" style="margin-top:18px"><h3 class="sectiontitle">AFPL template cell mapping</h3><div class="mapping" id="mappingFields"></div><p class="hint">Edit any cell address if the automatic detection is wrong. Enter Excel cell references. For employee fields, the column is used and the detected first data row is applied automatically. Leave optional fields blank if your form does not have them.</p><div id="mappingStatus" class="status"></div></div></section>
 <section class="card"><div class="cardhead"><h2>03 · Overtime entries</h2><span class="tag">TEMPLATE CAPACITY</span></div>
 <div class="grid2">
@@ -84,7 +84,30 @@ function renderMapping(){const box=$("mappingFields");box.innerHTML="";fields.fo
 function parseList(data){const wb=XLSX.read(data,{type:"array"}),ws=wb.Sheets[wb.SheetNames[0]],rows=XLSX.utils.sheet_to_json(ws,{defval:""});if(!rows.length)throw Error("The employee list is empty.");const keys=Object.keys(rows[0]);const findKey=names=>keys.find(k=>names.includes(norm(k)));const idKey=findKey(["id","employee id"]),nameKey=findKey(["name","employee name"]),shiftKey=findKey(["shift","shift code"]),sectionKey=findKey(["section","work station","workstation"]);if(!idKey||!nameKey)throw Error("Could not find both ID and Name columns in the first row.");if(!shiftKey)throw Error("Add a Shift column containing G, N or E.");return rows.filter(r=>r[idKey]!==""&&r[nameKey]!=="").map(r=>{const shift=String(r[shiftKey]??"").trim().toUpperCase();if(!["G","N","E"].includes(shift))throw Error("Invalid shift for "+r[nameKey]+". Use G, N or E.");return{id:String(r[idKey]).trim(),name:String(r[nameKey]).trim(),section:String(sectionKey?r[sectionKey]??"":"").trim(),shift}})}
 $("listFile").addEventListener("change",async e=>{try{const f=e.target.files[0];if(!f)return;employees=parseList(await f.arrayBuffer());$("employeeOptions").innerHTML=employees.map(x=>`<option value="${escapeHtml(x.id+" — "+x.name+" ["+x.shift+"]")}">`).join("");$("countEmployees").textContent=employees.length;status("listStatus",`${employees.length} employees loaded successfully.`,"good")}catch(err){status("listStatus",err.message,"bad")}});
 $("department").addEventListener("input",()=>{$("summaryDept").textContent=$("department").value||"—"});
-$("templateFile").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;templateBuffer=null;templateMeta=null;fieldCells=null;$("mappingBox").classList.add("hidden");$("capacity").textContent="—";$("previewBtn").disabled=true;$("downloadBtn").disabled=true;try{templateBuffer=await f.arrayBuffer();templateName=f.name;const wb=new ExcelJS.Workbook();try{await wb.xlsx.load(templateBuffer)}catch(err){throw Error("ExcelJS could not open the XLSX file. Re-save it as a standard .xlsx workbook in Microsoft Excel or LibreOffice. Details: "+err.message)}try{templateMeta=detectTemplate(wb)}catch(err){throw Error("The workbook opened, but layout detection failed. Check for merged or unusual header cells. Details: "+err.message)}fieldCells={...templateMeta.chosen};renderMapping();$("capacity").textContent=templateMeta.capacity+" rows";status("templateStatus",`Official AFPL template loaded · 10 employee rows · review cell mapping if necessary.`,"good");$("previewBtn").disabled=false;checkReady()}catch(err){templateBuffer=null;templateMeta=null;fieldCells=null;status("templateStatus","Could not read this workbook: "+err.message,"bad")}});
+async function loadTemplateBuffer(buffer,filename,sourceLabel){
+ templateBuffer=null;templateMeta=null;fieldCells=null;
+ $("mappingBox").classList.add("hidden");$("capacity").textContent="—";
+ $("previewBtn").disabled=true;$("downloadBtn").disabled=true;
+ try{
+  templateBuffer=buffer;templateName=filename;
+  const wb=new ExcelJS.Workbook();
+  try{await wb.xlsx.load(templateBuffer)}catch(err){throw Error("ExcelJS could not open the XLSX file. Re-save it as a standard .xlsx workbook in Microsoft Excel or LibreOffice. Details: "+err.message)}
+  try{templateMeta=detectTemplate(wb)}catch(err){throw Error("The workbook opened, but layout detection failed. Details: "+err.message)}
+  fieldCells={...templateMeta.chosen};renderMapping();
+  $("capacity").textContent=templateMeta.capacity+" rows";
+  status("templateStatus",sourceLabel+" · 10 employee rows · review cell mapping if necessary.","good");
+  $("previewBtn").disabled=false;checkReady();
+ }catch(err){
+  templateBuffer=null;templateMeta=null;fieldCells=null;$("capacity").textContent="—";
+  status("templateStatus","Could not load template: "+err.message,"bad");throw err;
+ }
+}
+$("templateFile").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{await loadTemplateBuffer(await f.arrayBuffer(),f.name,"Custom template loaded")}catch(err){console.error("Custom template load failed",err)}});
+async function loadDefaultTemplate(){
+ try{const response=await fetch("./Form_template.xlsx");if(!response.ok)throw Error("HTTP "+response.status+" while requesting ./Form_template.xlsx");await loadTemplateBuffer(await response.arrayBuffer(),"Form_template.xlsx","Official AFPL template loaded automatically")}
+ catch(err){console.error("Default AFPL template load failed",err);status("templateStatus","Automatic template loading failed. Check that Form_template.xlsx is in the repository root and refresh; you can also upload it manually.","bad")}
+}
+loadDefaultTemplate();
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function parseTime(s){if(!s)return null;let [h,m]=s.split(":").map(Number);return h*60+m}
 function duration(start,end,dayType,employee){let a=parseTime(start),b=parseTime(end);if(a==null||b==null)return 0;if(b<=a)b+=1440;if(dayType!=="normal")return Math.max(0,b-a-60)/60;if(employee.shift==="E")return null;let ws=employee.shift==="N"?840:480,we=employee.shift==="N"?1320:1020;let overlap=0;for(let day=Math.floor(a/1440)-1;day<=Math.floor(b/1440)+1;day++){const shiftStart=day*1440+ws,shiftEnd=day*1440+we;overlap+=Math.max(0,Math.min(b,shiftEnd)-Math.max(a,shiftStart))}let overtime=Math.max(0,(b-a)-overlap);if(employee.shift==="N"&&b>1380)overtime=Math.max(0,overtime-60);return overtime/60}
