@@ -39,15 +39,15 @@ h1{font-size:clamp(27px,4vw,38px);letter-spacing:-1.2px;margin:0 0 8px}h1 span{c
 <div id="templateStatus" class="status">Loading the default AFPL template…</div>
 <div id="mappingBox" class="hidden"><div id="mappingFields"></div><div id="mappingStatus"></div></div></section>
 <section class="card"><div class="cardhead"><h2>03 · Overtime entries</h2><span class="tag">TEMPLATE CAPACITY</span></div>
-<div class="grid2">
+<div class="date-fields">
 <div class="field"><label>Work date</label><input id="workDate" type="date"><button class="btn primary" type="button" id="confirmDate">Confirm date</button></div>
 <div class="field"><label>Holiday detection</label><div id="holidayStatus" class="status">Select a date to check Bangladesh public holidays.</div></div>
 <div class="field"><label>Holiday / off-day name</label><input id="holidayName" placeholder="Auto-filled when detected; editable"></div>
 <div class="field"><label>Day classification</label><select id="dayType"><option value="normal">Normal working day</option><option value="government">Detected / government holiday</option><option value="office">Office / weekly off-day</option></select><div class="hint">If holiday lookup is unavailable, select the correct day classification manually.</div></div>
 </div>
 <div style="height:12px"></div><h3 class="sectiontitle">Add an employee</h3>
+<div class="entry-fields" id="employeeFields">
 <div class="field"><label>Find employee</label><input id="employeeSearch" list="employeeOptions" placeholder="Search employee by ID or name"><datalist id="employeeOptions"></datalist></div>
-<div class="employee-row employee-details" id="employeeFields">
 <div class="field"><label>Employee ID</label><input id="employeeId" type="text" placeholder="Auto-filled" readonly></div>
 <div class="field"><label>IN</label><input id="timeIn" type="time" value="17:00" aria-label="IN time"></div>
 <div class="field"><label>OUT</label><input id="timeOut" type="time" value="20:00" aria-label="OUT time"></div>
