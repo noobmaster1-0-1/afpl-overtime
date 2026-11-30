@@ -31,9 +31,13 @@ h1{font-size:clamp(27px,4vw,38px);letter-spacing:-1.2px;margin:0 0 8px}h1 span{c
 <div class="layout"><main class="main">
 <section class="card"><div class="cardhead"><h2>01 · Employee list</h2><span class="tag">XLSX / XLS / CSV</span></div>
 <div class="grid2"><div class="field"><label>Upload List.xlsx</label><input id="listFile" type="file" accept=".xlsx,.xls,.csv"><div class="hint">Required: ID, Name and Shift (G, N or E). Optional: Section / Work Station and Shift End (required for E).</div><button class="btn" type="button" id="sampleList">Download sample employee-list format</button></div><div class="field"><label>Department name</label><input id="department" placeholder="e.g. Mechanical Maintenance"><div class="hint">Free text — type any department or unit name.</div></div></div><div id="listStatus" class="status">No employee list loaded.</div></section>
-<section class="card"><div class="cardhead"><h2>02 · Department template</h2><span class="tag">DEFAULT TEMPLATE</span></div>
-<p class="note">The official AFPL overtime form will be used automatically. No template upload or setup is needed.</p><div id="templateStatus" class="status">Loading the default AFPL template…</div>
-<div id="templateControls" class="hidden"><input id="templateFile" type="file" accept=".xlsx"><div id="mappingBox" class="hidden"><div id="mappingFields"></div><div id="mappingStatus"></div></div></div></section>
+<section class="card"><div class="cardhead"><h2>Overtime Template</h2><span class="tag">DEFAULT AVAILABLE</span></div>
+<p class="note">A default AFPL overtime template is ready. Preview it first. If it looks good, continue with the default template. If it does not suit your needs, upload your own Excel template instead.</p>
+<div class="btnrow"><button class="btn" type="button" id="defaultTemplatePreview" disabled>Preview default template</button></div>
+<div id="defaultTemplatePreviewArea" class="hidden" style="margin-top:12px"></div>
+<div class="field" style="margin-top:14px"><label>Want to use a different template? Upload it here (optional)</label><input id="templateFile" type="file" accept=".xlsx"></div>
+<div id="templateStatus" class="status">Loading the default AFPL template…</div>
+<div id="mappingBox" class="hidden"><div id="mappingFields"></div><div id="mappingStatus"></div></div></section>
 <section class="card"><div class="cardhead"><h2>03 · Overtime entries</h2><span class="tag">TEMPLATE CAPACITY</span></div>
 <div class="grid2">
 <div class="field"><label>Work date</label><input id="workDate" type="date"></div>
@@ -96,7 +100,7 @@ async function loadTemplateBuffer(buffer,filename,sourceLabel){
   fieldCells={...templateMeta.chosen};renderMapping();
   $("capacity").textContent=templateMeta.capacity+" rows";
   status("templateStatus",sourceLabel+" · 10 employee rows · review cell mapping if necessary.","good");
-  $("previewBtn").disabled=false;checkReady();
+  $("previewBtn").disabled=false;$("defaultTemplatePreview").disabled=false;checkReady();
  }catch(err){
   templateBuffer=null;templateMeta=null;fieldCells=null;$("capacity").textContent="—";
   status("templateStatus","Could not load template: "+err.message,"bad");throw err;
@@ -108,6 +112,27 @@ async function loadDefaultTemplate(){
  catch(err){console.error("Default AFPL template load failed",err);status("templateStatus","Automatic template loading failed. Check that Form_template.xlsx is in the repository root and refresh; you can also upload it manually.","bad")}
 }
 loadDefaultTemplate();
+$("defaultTemplatePreview").addEventListener("click",async()=>{
+ try{
+  if(!templateBuffer)throw Error("The default template has not loaded yet.");
+  const wb=new ExcelJS.Workbook();await wb.xlsx.load(templateBuffer);
+  const ws=wb.getWorksheet(templateMeta.sheet);
+  let html='<div class="note" style="margin-bottom:8px">Preview of the default AFPL overtime template. This is the original worksheet layout.</div><div class="tablewrap"><table><tbody>';
+  for(let r=1;r<=ws.rowCount;r++){
+   html+="<tr>";
+   for(let c=1;c<=ws.columnCount;c++){
+    const cell=ws.getCell(r,c);let value=cell.value;
+    if(value&&typeof value==="object"&&value.richText)value=value.richText.map(x=>x.text).join("");
+    if(value&&typeof value==="object"&&value.text)value=value.text;
+    html+=`<td>${escapeHtml(value??"")}</td>`;
+   }
+   html+="</tr>";
+  }
+  html+="</tbody></table></div>";
+  $("defaultTemplatePreviewArea").innerHTML=html;
+  $("defaultTemplatePreviewArea").classList.remove("hidden");
+ }catch(err){status("templateStatus","Could not preview the default template: "+err.message,"bad")}
+});
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function parseTime(s){if(!s)return null;let [h,m]=s.split(":").map(Number);return h*60+m}
 function duration(start,end,dayType,employee){let a=parseTime(start),b=parseTime(end);if(a==null||b==null)return 0;if(b<=a)b+=1440;if(dayType!=="normal")return Math.max(0,b-a-60)/60;if(employee.shift==="E")return null;let ws=employee.shift==="N"?840:480,we=employee.shift==="N"?1320:1020;let overlap=0;for(let day=Math.floor(a/1440)-1;day<=Math.floor(b/1440)+1;day++){const shiftStart=day*1440+ws,shiftEnd=day*1440+we;overlap+=Math.max(0,Math.min(b,shiftEnd)-Math.max(a,shiftStart))}let overtime=Math.max(0,(b-a)-overlap);if(employee.shift==="N"&&b>1380)overtime=Math.max(0,overtime-60);return overtime/60}
