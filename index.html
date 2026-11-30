@@ -32,8 +32,9 @@ h1{font-size:clamp(27px,4vw,38px);letter-spacing:-1.2px;margin:0 0 8px}h1 span{c
 <section class="card"><div class="cardhead"><h2>01 · Employee list</h2><span class="tag">XLSX / XLS / CSV</span></div>
 <div class="grid2"><div class="field"><label>Upload List.xlsx</label><input id="listFile" type="file" accept=".xlsx,.xls,.csv"><div class="hint">Required: ID, Name and Shift (G, N or E). Optional: Section / Work Station and Shift End (required for E).</div><button class="btn" type="button" id="sampleList">Download sample employee-list format</button></div><div class="field"><label>Department name</label><input id="department" placeholder="e.g. Mechanical Maintenance"><div class="hint">Free text — type any department or unit name.</div></div></div><div id="listStatus" class="status">No employee list loaded.</div></section>
 <section class="card"><div class="cardhead"><h2>Overtime Template</h2><span class="tag">DEFAULT AVAILABLE</span></div>
-<p class="note">The default AFPL overtime template is ready to use. If you prefer, you can upload your own Excel template instead.</p>
-
+<p class="note">The default AFPL overtime template is ready to use. Preview it below. If you prefer, you can upload your own Excel template instead.</p>
+<div class="btnrow"><button class="btn" type="button" id="defaultTemplatePreview" disabled>Preview default template</button><button class="btn hidden" type="button" id="closeTemplatePreview">Close preview</button></div>
+<div id="defaultTemplatePreviewArea" class="hidden" style="margin-top:12px"><iframe id="templateOfficeViewer" title="AFPL Excel template preview" style="display:block;width:100%;height:620px;border:1px solid var(--line);border-radius:9px;background:#fff" loading="lazy"></iframe></div>
 <div class="field" style="margin-top:14px"><label>Want to use a different template? Upload it here (optional)</label><input id="templateFile" type="file" accept=".xlsx"></div>
 <div id="templateStatus" class="status">Loading the default AFPL template…</div>
 <div id="mappingBox" class="hidden"><div id="mappingFields"></div><div id="mappingStatus"></div></div></section>
@@ -99,7 +100,7 @@ async function loadTemplateBuffer(buffer,filename,sourceLabel){
   fieldCells={...templateMeta.chosen};
   $("capacity").textContent=templateMeta.capacity+" rows";
   status("templateStatus",sourceLabel+" · 10 employee rows · review cell mapping if necessary.","good");
-  $("previewBtn").disabled=false;checkReady();
+  $("previewBtn").disabled=false;$("defaultTemplatePreview").disabled=false;checkReady();
  }catch(err){
   templateBuffer=null;templateMeta=null;fieldCells=null;$("capacity").textContent="—";
   status("templateStatus","Could not load template: "+err.message,"bad");throw err;
@@ -111,6 +112,20 @@ async function loadDefaultTemplate(){
  catch(err){console.error("Default AFPL template load failed",err);status("templateStatus","Automatic template loading failed. Check that Form_template.xlsx is in the repository root and refresh; you can also upload it manually.","bad")}
 }
 loadDefaultTemplate();
+const defaultTemplateUrl="https://raw.githubusercontent.com/noobmaster1-0-1/afpl-overtime/main/Form_template.xlsx";
+$("defaultTemplatePreview").addEventListener("click",()=>{
+ if(!templateBuffer){status("templateStatus","The default template has not loaded yet.","bad");return}
+ $("templateOfficeViewer").src="https://view.officeapps.live.com/op/embed.aspx?src="+encodeURIComponent(defaultTemplateUrl);
+ $("defaultTemplatePreviewArea").classList.remove("hidden");
+ $("defaultTemplatePreview").classList.add("hidden");
+ $("closeTemplatePreview").classList.remove("hidden");
+});
+$("closeTemplatePreview").addEventListener("click",()=>{
+ $("templateOfficeViewer").src="about:blank";
+ $("defaultTemplatePreviewArea").classList.add("hidden");
+ $("closeTemplatePreview").classList.add("hidden");
+ $("defaultTemplatePreview").classList.remove("hidden");
+});
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function parseTime(s){if(!s)return null;let [h,m]=s.split(":").map(Number);return h*60+m}
 function duration(start,end,dayType,employee){let a=parseTime(start),b=parseTime(end);if(a==null||b==null)return 0;if(b<=a)b+=1440;if(dayType!=="normal")return Math.max(0,b-a-60)/60;if(employee.shift==="E")return null;let ws=employee.shift==="N"?840:480,we=employee.shift==="N"?1320:1020;let overlap=0;for(let day=Math.floor(a/1440)-1;day<=Math.floor(b/1440)+1;day++){const shiftStart=day*1440+ws,shiftEnd=day*1440+we;overlap+=Math.max(0,Math.min(b,shiftEnd)-Math.max(a,shiftStart))}let overtime=Math.max(0,(b-a)-overlap);if(employee.shift==="N"&&b>1380)overtime=Math.max(0,overtime-60);return overtime/60}
