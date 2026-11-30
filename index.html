@@ -117,23 +117,43 @@ $("defaultTemplatePreview").addEventListener("click",async()=>{
   if(!templateBuffer)throw Error("The default template has not loaded yet.");
   const wb=new ExcelJS.Workbook();await wb.xlsx.load(templateBuffer);
   const ws=wb.getWorksheet(templateMeta.sheet);
-  let html='<div class="note" style="margin-bottom:8px">Preview of the default AFPL overtime template. This is the original worksheet layout.</div><div class="tablewrap"><table><tbody>';
-  for(let r=1;r<=ws.rowCount;r++){
-   html+="<tr>";
-   for(let c=1;c<=ws.columnCount;c++){
+  const maxRows=Math.min(ws.rowCount,24),maxCols=Math.min(ws.columnCount,11);
+  const merges=new Map();
+  ws.model.merges?.forEach(range=>{
+   const m=range.match(/^([A-Z]+)(\\d+):([A-Z]+)(\\d+)$/);
+   if(!m)return;
+   const col=n=>[...n].reduce((v,ch)=>v*26+ch.charCodeAt(0)-64,0);
+   const c1=col(m[1]),r1=Number(m[2]),c2=col(m[3]),r2=Number(m[4]);
+   if(r1<=maxRows&&c1<=maxCols)merges.set(r1+":"+c1,{rowSpan:Math.min(r2,maxRows)-r1+1,colSpan:Math.min(c2,maxCols)-c1+1});
+  });
+  const covered=new Set();
+  merges.forEach((m,key)=>{const [r,c]=key.split(":").map(Number);for(let y=r;y<r+m.rowSpan;y++)for(let x=c;x<c+m.colSpan;x++)if(y!==r||x!==c)covered.add(y+":"+x)});
+  let rows="";
+  for(let r=1;r<=maxRows;r++){
+   let cells="";
+   for(let c=1;c<=maxCols;c++){
+    if(covered.has(r+":"+c))continue;
     const cell=ws.getCell(r,c);let value=cell.value;
     if(value&&typeof value==="object"&&value.richText)value=value.richText.map(x=>x.text).join("");
-    if(value&&typeof value==="object"&&value.text)value=value.text;
-    html+=`<td>${escapeHtml(value??"")}</td>`;
+    else if(value&&typeof value==="object"&&value.text)value=value.text;
+    else if(value&&typeof value==="object"&&value.result!=null)value=value.result;
+    const merge=merges.get(r+":"+c)||{};
+    const style=cell.font?.bold?"font-weight:700;":"";
+    cells+=`<td rowspan="${merge.rowSpan||1}" colspan="${merge.colSpan||1}" style="${style}">${escapeHtml(value??"")}</td>`;
    }
-   html+="</tr>";
+   rows+=`<tr>${cells}</tr>`;
   }
-  html+="</tbody></table></div>";
-  $("defaultTemplatePreviewArea").innerHTML=html;
+  const doc=`<!doctype html><html><head><meta charset="utf-8"><style>
+   *{box-sizing:border-box}body{margin:0;padding:12px;background:#fff;color:#222;font:12px Arial,sans-serif}
+   .sheet{overflow:auto;max-width:100%;border:1px solid #bbb}table{border-collapse:collapse;table-layout:fixed;width:100%;min-width:680px}
+   td{border:1px solid #aaa;padding:5px;min-width:48px;height:25px;white-space:pre-wrap;overflow-wrap:anywhere;vertical-align:middle}
+   .caption{margin:0 0 9px;color:#555;font-size:12px}
+  </style></head><body><p class="caption">Default AFPL form preview · simplified browser preview; downloaded Excel retains the template formatting.</p><div class="sheet"><table><tbody>${rows}</tbody></table></div></body></html>`;
+  $("defaultTemplatePreviewArea").innerHTML='<iframe title="Default AFPL template preview" sandbox="allow-same-origin" style="display:block;width:100%;height:480px;border:1px solid var(--line);border-radius:9px;background:#fff"></iframe>';
+  $("defaultTemplatePreviewArea").querySelector("iframe").srcdoc=doc;
   $("defaultTemplatePreviewArea").classList.remove("hidden");
  }catch(err){status("templateStatus","Could not preview the default template: "+err.message,"bad")}
-});
-function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+});(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function parseTime(s){if(!s)return null;let [h,m]=s.split(":").map(Number);return h*60+m}
 function duration(start,end,dayType,employee){let a=parseTime(start),b=parseTime(end);if(a==null||b==null)return 0;if(b<=a)b+=1440;if(dayType!=="normal")return Math.max(0,b-a-60)/60;if(employee.shift==="E")return null;let ws=employee.shift==="N"?840:480,we=employee.shift==="N"?1320:1020;let overlap=0;for(let day=Math.floor(a/1440)-1;day<=Math.floor(b/1440)+1;day++){const shiftStart=day*1440+ws,shiftEnd=day*1440+we;overlap+=Math.max(0,Math.min(b,shiftEnd)-Math.max(a,shiftStart))}let overtime=Math.max(0,(b-a)-overlap);if(employee.shift==="N"&&b>1380)overtime=Math.max(0,overtime-60);return overtime/60}
 function selectedEmployee(){let v=$("employeeSearch").value.trim();if(!v)return null;return employees.find(e=>e.id===v||`${e.id} — ${e.name}`===v||`${e.id} — ${e.name} [${e.shift}]`===v||e.name.toLowerCase()===v.toLowerCase())||null}
