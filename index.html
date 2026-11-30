@@ -33,8 +33,8 @@ h1{font-size:clamp(27px,4vw,38px);letter-spacing:-1.2px;margin:0 0 8px}h1 span{c
 <div class="grid2"><div class="field"><label>Upload List.xlsx</label><input id="listFile" type="file" accept=".xlsx,.xls,.csv"><div class="hint">Required: ID, Name and Shift (G, N or E). Optional: Section / Work Station and Shift End (required for E).</div><button class="btn" type="button" id="sampleList">Download sample employee-list format</button></div><div class="field"><label>Department name</label><input id="department" placeholder="e.g. Mechanical Maintenance"><div class="hint">Free text — type any department or unit name.</div></div></div><div id="listStatus" class="status">No employee list loaded.</div></section>
 <section class="card"><div class="cardhead"><h2>Overtime Template</h2><span class="tag">DEFAULT AVAILABLE</span></div>
 <p class="note">A default AFPL overtime template is ready. Preview it first. If it looks good, continue with the default template. If it does not suit your needs, upload your own Excel template instead.</p>
-<div class="btnrow"><button class="btn" type="button" id="defaultTemplatePreview" disabled>Preview default template</button></div>
-<div id="defaultTemplatePreviewArea" class="hidden" style="margin-top:12px"></div>
+<div class="btnrow"><button class="btn" type="button" id="defaultTemplatePreview" disabled>Preview default template</button><button class="btn hidden" type="button" id="closeTemplatePreview">Close preview</button></div>
+<div id="defaultTemplatePreviewArea" class="hidden" style="margin-top:12px"><iframe id="templateOfficeViewer" title="AFPL Excel template preview" style="display:block;width:100%;height:620px;border:1px solid var(--line);border-radius:9px;background:#fff" loading="lazy"></iframe></div>
 <div class="field" style="margin-top:14px"><label>Want to use a different template? Upload it here (optional)</label><input id="templateFile" type="file" accept=".xlsx"></div>
 <div id="templateStatus" class="status">Loading the default AFPL template…</div>
 <div id="mappingBox" class="hidden"><div id="mappingFields"></div><div id="mappingStatus"></div></div></section>
@@ -112,49 +112,22 @@ async function loadDefaultTemplate(){
  catch(err){console.error("Default AFPL template load failed",err);status("templateStatus","Automatic template loading failed. Check that Form_template.xlsx is in the repository root and refresh; you can also upload it manually.","bad")}
 }
 loadDefaultTemplate();
-$("defaultTemplatePreview").addEventListener("click",async()=>{
- try{
-  if(!templateBuffer)throw Error("The default template has not loaded yet.");
-  const wb=new ExcelJS.Workbook();await wb.xlsx.load(templateBuffer);
-  const ws=wb.getWorksheet(templateMeta.sheet);
-  const maxRows=Math.min(ws.rowCount,24),maxCols=Math.min(ws.columnCount,11);
-  const merges=new Map();
-  ws.model.merges?.forEach(range=>{
-   const m=range.match(/^([A-Z]+)(\\d+):([A-Z]+)(\\d+)$/);
-   if(!m)return;
-   const col=n=>[...n].reduce((v,ch)=>v*26+ch.charCodeAt(0)-64,0);
-   const c1=col(m[1]),r1=Number(m[2]),c2=col(m[3]),r2=Number(m[4]);
-   if(r1<=maxRows&&c1<=maxCols)merges.set(r1+":"+c1,{rowSpan:Math.min(r2,maxRows)-r1+1,colSpan:Math.min(c2,maxCols)-c1+1});
-  });
-  const covered=new Set();
-  merges.forEach((m,key)=>{const [r,c]=key.split(":").map(Number);for(let y=r;y<r+m.rowSpan;y++)for(let x=c;x<c+m.colSpan;x++)if(y!==r||x!==c)covered.add(y+":"+x)});
-  let rows="";
-  for(let r=1;r<=maxRows;r++){
-   let cells="";
-   for(let c=1;c<=maxCols;c++){
-    if(covered.has(r+":"+c))continue;
-    const cell=ws.getCell(r,c);let value=cell.value;
-    if(value&&typeof value==="object"&&value.richText)value=value.richText.map(x=>x.text).join("");
-    else if(value&&typeof value==="object"&&value.text)value=value.text;
-    else if(value&&typeof value==="object"&&value.result!=null)value=value.result;
-    const merge=merges.get(r+":"+c)||{};
-    const style=cell.font?.bold?"font-weight:700;":"";
-    cells+=`<td rowspan="${merge.rowSpan||1}" colspan="${merge.colSpan||1}" style="${style}">${escapeHtml(value??"")}</td>`;
-   }
-   rows+=`<tr>${cells}</tr>`;
-  }
-  const doc=`<!doctype html><html><head><meta charset="utf-8"><style>
-   *{box-sizing:border-box}body{margin:0;padding:12px;background:#fff;color:#222;font:12px Arial,sans-serif}
-   .sheet{overflow:auto;max-width:100%;border:1px solid #bbb}table{border-collapse:collapse;table-layout:fixed;width:100%;min-width:680px}
-   td{border:1px solid #aaa;padding:5px;min-width:48px;height:25px;white-space:pre-wrap;overflow-wrap:anywhere;vertical-align:middle}
-   .caption{margin:0 0 9px;color:#555;font-size:12px}
-  </style></head><body><p class="caption">Default AFPL form preview · simplified browser preview; downloaded Excel retains the template formatting.</p><div class="sheet"><table><tbody>${rows}</tbody></table></div></body></html>`;
-  $("defaultTemplatePreviewArea").innerHTML='<iframe title="Default AFPL template preview" sandbox="allow-same-origin" style="display:block;width:100%;height:480px;border:1px solid var(--line);border-radius:9px;background:#fff"></iframe>';
-  $("defaultTemplatePreviewArea").querySelector("iframe").srcdoc=doc;
-  $("defaultTemplatePreviewArea").classList.remove("hidden");
- }catch(err){status("templateStatus","Could not preview the default template: "+err.message,"bad")}
+const defaultTemplateUrl="https://raw.githubusercontent.com/noobmaster1-0-1/afpl-overtime/main/Form_template.xlsx";
+$("defaultTemplatePreview").addEventListener("click",()=>{
+ if(!templateBuffer){status("templateStatus","The default template has not loaded yet.","bad");return}
+ const viewerUrl="https://view.officeapps.live.com/op/embed.aspx?src="+encodeURIComponent(defaultTemplateUrl);
+ $("templateOfficeViewer").src=viewerUrl;
+ $("defaultTemplatePreviewArea").classList.remove("hidden");
+ $("defaultTemplatePreview").classList.add("hidden");
+ $("closeTemplatePreview").classList.remove("hidden");
 });
-function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+$("closeTemplatePreview").addEventListener("click",()=>{
+ $("templateOfficeViewer").src="about:blank";
+ $("defaultTemplatePreviewArea").classList.add("hidden");
+ $("closeTemplatePreview").classList.add("hidden");
+ $("defaultTemplatePreview").classList.remove("hidden");
+});
+(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function parseTime(s){if(!s)return null;let [h,m]=s.split(":").map(Number);return h*60+m}
 function duration(start,end,dayType,employee){let a=parseTime(start),b=parseTime(end);if(a==null||b==null)return 0;if(b<=a)b+=1440;if(dayType!=="normal")return Math.max(0,b-a-60)/60;if(employee.shift==="E")return null;let ws=employee.shift==="N"?840:480,we=employee.shift==="N"?1320:1020;let overlap=0;for(let day=Math.floor(a/1440)-1;day<=Math.floor(b/1440)+1;day++){const shiftStart=day*1440+ws,shiftEnd=day*1440+we;overlap+=Math.max(0,Math.min(b,shiftEnd)-Math.max(a,shiftStart))}let overtime=Math.max(0,(b-a)-overlap);if(employee.shift==="N"&&b>1380)overtime=Math.max(0,overtime-60);return overtime/60}
 function selectedEmployee(){let v=$("employeeSearch").value.trim();if(!v)return null;return employees.find(e=>e.id===v||`${e.id} — ${e.name}`===v||`${e.id} — ${e.name} [${e.shift}]`===v||e.name.toLowerCase()===v.toLowerCase())||null}
