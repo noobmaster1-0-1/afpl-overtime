@@ -67,6 +67,7 @@ h1{font-size:clamp(27px,4vw,38px);letter-spacing:-1.2px;margin:0 0 8px}h1 span{c
 const $=id=>document.getElementById(id);
 let employees=[],entries=[],templateBuffer=null,templateName="",templateMeta=null,fieldCells={},previousDetails=null;
 const fields=[["date","Date"],["department","Department"],["sl","Serial number"],["id","Employee ID"],["name","Employee name"],["section","Section"],["purpose","Purpose"],["from","Time from"],["to","Time to"],["hours","Total hours"],["remarks","Remarks"]];
+const safeCellText=cell=>{try{const v=cell&&cell.value;if(v===null||v===undefined)return "";if(typeof v==="string"||typeof v==="number"||typeof v==="boolean")return String(v);if(v instanceof Date)return v.toISOString();if(v&&Array.isArray(v.richText))return v.richText.map(x=>String(x&&x.text!=null?x.text:"")).join("");if(v&&v.text!=null)return String(v.text);if(v&&v.result!=null)return String(v.result);return ""}catch(_){return ""}};
 const norm=s=>String(s??"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 function status(id,msg,kind=""){const el=$(id);el.textContent=msg;el.className="status "+kind}
 function excelCol(n){let s="";while(n){let r=(n-1)%26;s=String.fromCharCode(65+r)+s;n=Math.floor((n-1)/26)}return s}
