@@ -38,14 +38,7 @@ h1{font-size:clamp(27px,4vw,38px);letter-spacing:-1.2px;margin:0 0 8px}h1 span{c
 <div class="layout"><main class="main">
 <section class="card"><div class="cardhead"><h2>01 · Employee list</h2><span class="tag">XLSX / XLS / CSV</span></div>
 <div class="grid2 employee-list-grid"><div class="field"><label>Upload List.xlsx</label><input id="listFile" type="file" accept=".xlsx,.xls,.csv"><div class="hint">Required: ID and Name in row 1. Holiday column is ignored.</div><button class="btn" type="button" id="sampleList">Download sample employee-list format</button></div><div class="field"><label>Department name</label><input id="department" value="Mechanical"><div class="hint">Free text — type any department or unit name.</div></div></div><div id="listStatus" class="status">No employee list loaded.</div></section>
-<section class="card"><div class="cardhead"><h2>Overtime Template</h2><span class="tag">DEFAULT AVAILABLE</span></div>
-<p class="note">The default AFPL overtime template is ready to use. Preview it below. If you prefer, you can upload your own Excel template instead.</p>
-<div class="btnrow"><button class="btn" type="button" id="defaultTemplatePreview" disabled>Preview default template</button><button class="btn hidden" type="button" id="closeTemplatePreview">Close preview</button></div>
-<div id="defaultTemplatePreviewArea" class="hidden" style="margin-top:12px"><iframe id="templateOfficeViewer" title="AFPL Excel template preview" style="display:block;width:100%;height:620px;border:1px solid var(--line);border-radius:9px;background:#fff" loading="lazy"></iframe></div>
-<div class="field" style="margin-top:14px"><label>Want to use a different template? Upload it here (optional)</label><input id="templateFile" type="file" accept=".xlsx"></div>
-<div id="templateStatus" class="status">Loading the default AFPL template…</div>
-<div id="mappingBox" class="hidden"><div id="mappingFields"></div><div id="mappingStatus"></div></div></section>
-<section class="card"><div class="cardhead"><h2>03 · Overtime entries</h2><span class="tag">TEMPLATE CAPACITY</span></div>
+<section class="card"><div class="cardhead"><h2>03 · Overtime entries</h2><span class="tag">10 EMPLOYEE ROWS</span></div>
 <div class="date-fields">
 <div class="field"><label>Work date</label><input id="workDate" type="date"><button class="btn primary" type="button" id="confirmDate">Confirm date</button></div>
 <div class="field"><label>Holiday detection</label><div id="holidayStatus" class="status">Select a date to check Bangladesh public holidays.</div></div>
@@ -70,10 +63,10 @@ h1{font-size:clamp(27px,4vw,38px);letter-spacing:-1.2px;margin:0 0 8px}h1 span{c
 <button class="btn primary" id="addEntry">Add</button>
 </div><div id="entryStatus" class="status"></div>
 <div style="margin-top:14px" class="tablewrap"><table><thead><tr><th>Employee</th><th>Section</th><th>Purpose</th><th>IN</th><th>OUT</th><th>Hours</th><th>Remarks</th><th></th></tr></thead><tbody id="entriesBody"><tr><td colspan="8" class="empty">No employees added yet.</td></tr></tbody></table></div>
-<p class="hint">The uploaded template determines the available number of rows.</p></section>
-<section class="card"><div class="cardhead"><h2>04 · Preview & export</h2><span class="tag">EXCEL OUTPUT</span></div><div id="previewArea" class="empty">Add at least one employee and upload a template to prepare a preview.</div><div class="btnrow"><button class="btn" id="undoEntry" disabled>Undo last [Ctrl+Z]</button><button class="btn" id="clearFields">Clear current fields [Esc]</button><button class="btn" id="previewBtn" disabled>Refresh preview</button><button class="btn primary" id="downloadBtn" disabled>Generate Excel [Ctrl+S]</button></div><div id="exportStatus" class="status"></div></section>
+<p class="hint">The standard AFPL form supports up to 10 employee entries per workbook.</p></section>
+<section class="card"><div class="cardhead"><h2>04 · Preview & export</h2><span class="tag">EXCEL OUTPUT</span></div><div id="previewArea" class="empty">Add at least one employee to prepare the Excel preview.</div><div class="btnrow"><button class="btn" id="undoEntry" disabled>Undo last [Ctrl+Z]</button><button class="btn" id="clearFields">Clear current fields [Esc]</button><button class="btn" id="previewBtn" disabled>Refresh preview</button><button class="btn primary" id="downloadBtn" disabled>Generate Excel [Ctrl+S]</button></div><div id="exportStatus" class="status"></div></section>
 </main>
-<aside class="side"><section class="card"><h2>Form summary</h2><div class="stat"><span>Employees loaded</span><strong id="countEmployees">0</strong></div><div class="stat"><span>Entries added</span><strong id="countEntries">0</strong></div><div class="stat"><span>Department</span><strong id="summaryDept">—</strong></div><div class="stat"><span>Template capacity</span><strong id="capacity">—</strong></div></section>
+<aside class="side"><section class="card"><h2>Form summary</h2><div class="stat"><span>Employees loaded</span><strong id="countEmployees">0</strong></div><div class="stat"><span>Entries added</span><strong id="countEntries">0</strong></div><div class="stat"><span>Department</span><strong id="summaryDept">—</strong></div><div class="stat"><span>Form capacity</span><strong id="capacity">10 rows</strong></div></section>
 <section class="card"><h2>Calculation rules</h2><p class="note">G: 08:00–17:00, with a 1-hour lunch break. N: 14:00–22:00, no regular break; deduct 1 hour for dinner when work continues beyond 23:00. E: starts at 17:00; its scheduled end time is entered per employee in the employee list. For normal days, time outside the employee’s scheduled shift counts as overtime. Holiday / off-day: elapsed time minus 60 minutes. Overnight work is supported.</p></section>
 <section class="card"><h2>Privacy</h2><p class="note">Files are processed in this browser. They are not sent to a server or saved to a database. Download your output before closing the page.</p></section></aside></div><footer class="footer"><div class="footer-label">Developed &amp; Maintained By</div><strong>Ashraful Islam Rafi</strong><div class="footer-role">Executive <span>·</span> Mechanical</div></footer>
 </div>
@@ -82,8 +75,8 @@ h1{font-size:clamp(27px,4vw,38px);letter-spacing:-1.2px;margin:0 0 8px}h1 span{c
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-let employees=[],entries=[],templateBuffer=null,templateName="",templateMeta=null,fieldCells={},previousDetails=null,overtimeDate=null,dateConfirmed=false;
-const fields=[["date","Date"],["department","Department"],["sl","Serial number"],["id","Employee ID"],["name","Employee name"],["section","Section"],["purpose","Purpose"],["from","Time from"],["to","Time to"],["hours","Total hours"],["remarks","Remarks"]];
+let employees=[],entries=[],templateBuffer=null,templateMeta=null,fieldCells={},previousDetails=null,overtimeDate=null,dateConfirmed=false;
+
 const safeCellText=cell=>{try{const v=cell&&cell.value;if(v===null||v===undefined)return "";if(typeof v==="string"||typeof v==="number"||typeof v==="boolean")return String(v);if(v instanceof Date)return v.toISOString();if(v&&Array.isArray(v.richText))return v.richText.map(x=>String(x&&x.text!=null?x.text:"")).join("");if(v&&v.text!=null)return String(v.text);if(v&&v.result!=null)return String(v.result);return ""}catch(_){return ""}};
 const norm=s=>String(s??"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 function status(id,msg,kind=""){const el=$(id);el.textContent=msg;el.className="status "+kind}
@@ -97,48 +90,27 @@ function detectTemplate(wb){
  if(ws.getCell("G1").value==null)throw Error("This does not look like the AFPL Overtime / Off-Day Pre-Approval Form template.");
  return {sheet:ws.name,headerRow:7,dataStart,capacity,chosen,worksheet:ws.name,rows:ws.rowCount,cols:ws.columnCount};
 }
-function renderMapping(){const box=$("mappingFields");box.innerHTML="";fields.forEach(([key,label])=>{const l=document.createElement("label");l.textContent=label;const i=document.createElement("input");i.value=fieldCells[key]||"";i.placeholder="Not detected";i.dataset.key=key;i.addEventListener("input",()=>fieldCells[key]=i.value.trim().toUpperCase());box.append(l,i)});$("mappingBox").classList.remove("hidden");}
 function parseList(data){const wb=XLSX.read(data,{type:"array"}),ws=wb.Sheets[wb.SheetNames[0]],rows=XLSX.utils.sheet_to_json(ws,{defval:""});if(!rows.length)throw Error("The employee list is empty.");const keys=Object.keys(rows[0]);const findKey=names=>keys.find(k=>names.includes(norm(k)));const idKey=findKey(["id","employee id"]),nameKey=findKey(["name","employee name"]);if(!idKey||!nameKey)throw Error("List.xlsx must contain ID and Name headers in row 1.");return rows.filter(r=>r[idKey]!==""&&r[nameKey]!=="").map(r=>({id:String(r[idKey]).trim(),name:String(r[nameKey]).trim(),section:$("department").value.trim()}))}
 $("listFile").addEventListener("change",async e=>{try{const f=e.target.files[0];if(!f)return;employees=parseList(await f.arrayBuffer());$("employeeOptions").innerHTML=employees.map(x=>`<option value="${escapeHtml(x.id+" — "+x.name)}">`).join("");$("countEmployees").textContent=employees.length;status("listStatus",`${employees.length} employees loaded successfully.`,"good")}catch(err){status("listStatus",err.message,"bad")}});
 $("department").addEventListener("input",()=>{$("summaryDept").textContent=$("department").value||"—"});
-async function loadTemplateBuffer(buffer,filename,sourceLabel){
- templateBuffer=null;templateMeta=null;fieldCells=null;
- $("mappingBox").classList.add("hidden");$("capacity").textContent="—";
- $("previewBtn").disabled=true;$("downloadBtn").disabled=true;
+async function loadDefaultTemplate(){
  try{
-  templateBuffer=buffer;templateName=filename;
+  const response=await fetch("./Form_template.xlsx");
+  if(!response.ok)throw Error("HTTP "+response.status+" while requesting ./Form_template.xlsx");
+  templateBuffer=await response.arrayBuffer();
   const wb=new ExcelJS.Workbook();
-  try{await wb.xlsx.load(templateBuffer)}catch(err){throw Error("ExcelJS could not open the XLSX file. Re-save it as a standard .xlsx workbook in Microsoft Excel or LibreOffice. Details: "+err.message)}
-  try{templateMeta=detectTemplate(wb)}catch(err){throw Error("The workbook opened, but layout detection failed. Details: "+err.message)}
+  try{await wb.xlsx.load(templateBuffer)}catch(err){throw Error("ExcelJS could not open the built-in AFPL workbook: "+err.message)}
+  templateMeta=detectTemplate(wb);
   fieldCells={...templateMeta.chosen};
   $("capacity").textContent=templateMeta.capacity+" rows";
-  status("templateStatus",sourceLabel+" · 10 employee rows · review cell mapping if necessary.","good");
-  $("previewBtn").disabled=false;$("defaultTemplatePreview").disabled=false;checkReady();
+  checkReady();
  }catch(err){
-  templateBuffer=null;templateMeta=null;fieldCells=null;$("capacity").textContent="—";
-  status("templateStatus","Could not load template: "+err.message,"bad");throw err;
+  templateBuffer=null;templateMeta=null;fieldCells={};
+  console.error("Default AFPL template load failed",err);
+  status("exportStatus","The built-in AFPL Excel form could not load. Refresh the page or contact the administrator. "+err.message,"bad");
  }
 }
-$("templateFile").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{await loadTemplateBuffer(await f.arrayBuffer(),f.name,"Custom template loaded")}catch(err){console.error("Custom template load failed",err)}});
-async function loadDefaultTemplate(){
- try{const response=await fetch("./Form_template.xlsx");if(!response.ok)throw Error("HTTP "+response.status+" while requesting ./Form_template.xlsx");await loadTemplateBuffer(await response.arrayBuffer(),"Form_template.xlsx","Official AFPL template loaded automatically")}
- catch(err){console.error("Default AFPL template load failed",err);status("templateStatus","Automatic template loading failed. Check that Form_template.xlsx is in the repository root and refresh; you can also upload it manually.","bad")}
-}
 loadDefaultTemplate();
-const defaultTemplateUrl="https://raw.githubusercontent.com/noobmaster1-0-1/afpl-overtime/main/Form_template.xlsx";
-$("defaultTemplatePreview").addEventListener("click",()=>{
- if(!templateBuffer){status("templateStatus","The default template has not loaded yet.","bad");return}
- $("templateOfficeViewer").src="https://view.officeapps.live.com/op/embed.aspx?src="+encodeURIComponent(defaultTemplateUrl);
- $("defaultTemplatePreviewArea").classList.remove("hidden");
- $("defaultTemplatePreview").classList.add("hidden");
- $("closeTemplatePreview").classList.remove("hidden");
-});
-$("closeTemplatePreview").addEventListener("click",()=>{
- $("templateOfficeViewer").src="about:blank";
- $("defaultTemplatePreviewArea").classList.add("hidden");
- $("closeTemplatePreview").classList.add("hidden");
- $("defaultTemplatePreview").classList.remove("hidden");
-});
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function parseTime(s){if(!s)return null;const value=String(s).trim().toUpperCase();const twelve=value.match(/^(1[0-2]|0?[1-9]):([0-5]\d)\s*(AM|PM)$/);if(twelve){let h=Number(twelve[1])%12;if(twelve[3]==="PM")h+=12;return h*60+Number(twelve[2])}const twentyFour=value.match(/^(\d{1,2}):([0-5]\d)$/);if(!twentyFour||Number(twentyFour[1])>23)return null;return Number(twentyFour[1])*60+Number(twentyFour[2])}
 function setClockValue(prefix,value){$(prefix).value=value||"";const wrap=document.querySelector('[data-clock="'+prefix+'"]');if(wrap){const [h,m]=value.split(":").map(Number);wrap.querySelector(".clock-value").textContent=(h%12||12)+":"+String(m).padStart(2,"0");wrap.querySelector(".clock-period").textContent=h>=12?"PM":"AM"}}
