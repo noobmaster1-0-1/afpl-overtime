@@ -97,7 +97,7 @@ async function loadTemplateBuffer(buffer,filename,sourceLabel){
   const wb=new ExcelJS.Workbook();
   try{await wb.xlsx.load(templateBuffer)}catch(err){throw Error("ExcelJS could not open the XLSX file. Re-save it as a standard .xlsx workbook in Microsoft Excel or LibreOffice. Details: "+err.message)}
   try{templateMeta=detectTemplate(wb)}catch(err){throw Error("The workbook opened, but layout detection failed. Details: "+err.message)}
-  fieldCells={...templateMeta.chosen};renderMapping();
+  fieldCells={...templateMeta.chosen};
   $("capacity").textContent=templateMeta.capacity+" rows";
   status("templateStatus",sourceLabel+" · 10 employee rows · review cell mapping if necessary.","good");
   $("previewBtn").disabled=false;$("defaultTemplatePreview").disabled=false;checkReady();
