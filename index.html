@@ -153,7 +153,8 @@ $("defaultTemplatePreview").addEventListener("click",async()=>{
   $("defaultTemplatePreviewArea").querySelector("iframe").srcdoc=doc;
   $("defaultTemplatePreviewArea").classList.remove("hidden");
  }catch(err){status("templateStatus","Could not preview the default template: "+err.message,"bad")}
-});(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+});
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function parseTime(s){if(!s)return null;let [h,m]=s.split(":").map(Number);return h*60+m}
 function duration(start,end,dayType,employee){let a=parseTime(start),b=parseTime(end);if(a==null||b==null)return 0;if(b<=a)b+=1440;if(dayType!=="normal")return Math.max(0,b-a-60)/60;if(employee.shift==="E")return null;let ws=employee.shift==="N"?840:480,we=employee.shift==="N"?1320:1020;let overlap=0;for(let day=Math.floor(a/1440)-1;day<=Math.floor(b/1440)+1;day++){const shiftStart=day*1440+ws,shiftEnd=day*1440+we;overlap+=Math.max(0,Math.min(b,shiftEnd)-Math.max(a,shiftStart))}let overtime=Math.max(0,(b-a)-overlap);if(employee.shift==="N"&&b>1380)overtime=Math.max(0,overtime-60);return overtime/60}
 function selectedEmployee(){let v=$("employeeSearch").value.trim();if(!v)return null;return employees.find(e=>e.id===v||`${e.id} — ${e.name}`===v||`${e.id} — ${e.name} [${e.shift}]`===v||e.name.toLowerCase()===v.toLowerCase())||null}
