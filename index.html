@@ -86,7 +86,8 @@ function detectTemplate(wb){
  const ws=wb.getWorksheet("Sheet1")||wb.worksheets[0];
  if(!ws)throw Error("The uploaded workbook has no worksheet.");
  // Fixed mapping for the official AFPL form.
- const chosen={date:"E6",department:"I6",sl:"A7",id:"B7",name:"C7",section:"D7",purpose:"E7",from:"H8",to:"I8",hours:"J8",remarks:"K7"};
+ const departmentLabel=(()=>{for(let row=1;row<=12;row++)for(let col=1;col<=18;col++){const cell=ws.getCell(row,col);const value=norm(safeCellText(cell));if(value==="department"||value.startsWith("department ")){let endCol=col;for(const range of ws.model.merges||[]){const match=range.match(/^([A-Z]+)(\\d+):([A-Z]+)(\\d+)$/);if(match&&Number(match[2])===row&&excelCol(col)>=match[1]&&excelCol(col)<=match[3])endCol=Math.max(endCol,[...match[3]].reduce((n,ch)=>n*26+ch.charCodeAt(0)-64,0));}return ws.getCell(row,endCol+1).address}}return "I6"})();
+  const chosen={date:"E6",department:departmentLabel,sl:"A7",id:"B7",name:"C7",section:"D7",purpose:"E7",from:"H8",to:"I8",hours:"J8",remarks:"K7"};
  const dataStart=9,capacity=10;
  if(ws.getCell("G1").value==null)throw Error("This does not look like the AFPL Overtime / Off-Day Pre-Approval Form template.");
  return {sheet:ws.name,headerRow:7,dataStart,capacity,chosen,worksheet:ws.name,rows:ws.rowCount,cols:ws.columnCount};
