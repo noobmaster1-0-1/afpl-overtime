@@ -117,7 +117,7 @@ loadDefaultTemplate();
 // Public download counter. Reads do not increment; only a generated workbook does.
 const downloadCounterUrl = "https://counterapi.com/api/afpl-overtime.github.io/download/afpl-workbook";
 const downloadCounterReadUrl = downloadCounterUrl + "?startNumber=59&readOnly=true";
-const downloadCounterStartUrl = downloadCounterUrl + "?startNumber=59";
+const downloadCounterStartUrl = downloadCounterUrl + "?startNumber=59&behavior=vote";
 async function refreshDownloadCount(){
   const el = $("downloadCount");
   try {
