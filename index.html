@@ -74,6 +74,7 @@ h1{font-size:clamp(27px,4vw,38px);letter-spacing:-1.2px;margin:0 0 8px}h1 span{c
 <script src="https://unpkg.com/date-holidays@3.39.2/dist/umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<script src="https://counterapi.com/counterapi.embed.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 let employees=[],entries=[],templateBuffer=null,templateMeta=null,fieldCells={},previousDetails=null,pendingEmployee=null,overtimeDate=null,dateConfirmed=false;
@@ -114,32 +115,52 @@ async function loadDefaultTemplate(){
 }
 loadDefaultTemplate();
 
-// Public download counter. Reads do not increment; only a generated workbook does.
-const downloadCounterUrl = "https://counterapi.com/api/afpl-overtime.github.io/download/afpl-workbook";
-const downloadCounterReadUrl = downloadCounterUrl + "?startNumber=59&readOnly=true";
-const downloadCounterStartUrl = downloadCounterUrl + "?startNumber=59&behavior=vote";
+// Persistent workbook-download counter using CounterAPI's documented JS client.
+const downloadCounterKey = "afpl-workbook";
+const downloadCounterAction = "download";
+const downloadCounterNamespace = "afpl-overtime.github.io";
+const downloadCounterOptions = {startNumber:59, behavior:"vote"};
+
+function counterCall(method){
+  return new Promise((resolve,reject)=>{
+    if(!window.counterApi || typeof window.counterApi[method] !== "function"){
+      reject(new Error("CounterAPI JavaScript client did not load."));
+      return;
+    }
+    window.counterApi[method](
+      downloadCounterKey,
+      downloadCounterAction,
+      downloadCounterNamespace,
+      downloadCounterOptions,
+      (error,result)=>{
+        if(error) reject(error);
+        else if(!result || typeof result.value !== "number") reject(new Error("CounterAPI returned an invalid result."));
+        else resolve(result);
+      }
+    );
+  });
+}
 async function refreshDownloadCount(){
-  const el = $("downloadCount");
-  try {
-    const response = await fetch(downloadCounterReadUrl, {cache:"no-store"});
-    if (!response.ok) throw new Error("Counter service unavailable");
-    const data = await response.json();
-    if (typeof data.value !== "number") throw new Error("Invalid counter response");
-    el.textContent = data.value.toLocaleString();
-    el.title = "Total Excel workbooks downloaded";
-  } catch (error) {
-    el.textContent = "—";
-    el.title = "Download count temporarily unavailable";
+  const el=$("downloadCount");
+  try{
+    const result=await counterCall("read");
+    el.textContent=result.value.toLocaleString();
+    el.title="Total Excel workbooks downloaded";
+  }catch(error){
+    el.textContent="—";
+    el.title="Counter unavailable: "+error.message;
+    console.error("CounterAPI read failed:",error);
   }
 }
 async function trackWorkbookDownload(){
-  try {
-    const response = await fetch(downloadCounterStartUrl, {cache:"no-store"});
-    if (!response.ok) throw new Error("Counter update failed");
-    const data = await response.json();
-    if (typeof data.value === "number") $("downloadCount").textContent = data.value.toLocaleString();
-    else await refreshDownloadCount();
-  } catch (error) {
+  const el=$("downloadCount");
+  try{
+    const result=await counterCall("increment");
+    el.textContent=result.value.toLocaleString();
+    el.title="Total Excel workbooks downloaded";
+  }catch(error){
+    console.error("CounterAPI increment failed:",error);
+    el.title="Download completed, but counter update failed";
     await refreshDownloadCount();
   }
 }
