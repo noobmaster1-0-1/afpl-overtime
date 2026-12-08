@@ -115,11 +115,13 @@ async function loadDefaultTemplate(){
 loadDefaultTemplate();
 
 // Public download counter. Reads do not increment; only a generated workbook does.
-const downloadCounterUrl = "https://counterapi.com/api/afpl-overtime.github.io/download/afpl-workbook?startNumber=46";
+const downloadCounterUrl = "https://counterapi.com/api/afpl-overtime.github.io/download/afpl-workbook";
+const downloadCounterReadUrl = downloadCounterUrl + "?readOnly=true";
+const downloadCounterStartUrl = downloadCounterUrl + "?startNumber=46";
 async function refreshDownloadCount(){
   const el = $("downloadCount");
   try {
-    const response = await fetch(downloadCounterUrl + "&readOnly=true", {cache:"no-store"});
+    const response = await fetch(downloadCounterReadUrl, {cache:"no-store"});
     if (!response.ok) throw new Error("Counter service unavailable");
     const data = await response.json();
     if (typeof data.value !== "number") throw new Error("Invalid counter response");
@@ -132,7 +134,7 @@ async function refreshDownloadCount(){
 }
 async function trackWorkbookDownload(){
   try {
-    const response = await fetch(downloadCounterUrl, {cache:"no-store"});
+    const response = await fetch(downloadCounterStartUrl, {cache:"no-store"});
     if (!response.ok) throw new Error("Counter update failed");
     const data = await response.json();
     if (typeof data.value === "number") $("downloadCount").textContent = data.value.toLocaleString();
