@@ -115,53 +115,44 @@ async function loadDefaultTemplate(){
 }
 loadDefaultTemplate();
 
-// Persistent workbook-download counter using CounterAPI's documented JS client.
-const downloadCounterKey = "afpl-workbook";
-const downloadCounterAction = "download";
-const downloadCounterNamespace = "afpl-overtime.github.io";
-const downloadCounterOptions = {startNumber:59, behavior:"vote"};
+// Shared public workbook-download counter.
+// The same namespace/action/key is used by every visitor, so everyone sees one global total.
+const downloadCounterBase = 59;
+const downloadCounterApi = "https://counterapi.com/api/afpl-overtime.github.io/download/afpl-workbook";
+const downloadCounterReadUrl = downloadCounterApi + "?startNumber=" + downloadCounterBase + "&readOnly=true";
 
-function counterCall(method){
-  return new Promise((resolve,reject)=>{
-    if(!window.counterApi || typeof window.counterApi[method] !== "function"){
-      reject(new Error("CounterAPI JavaScript client did not load."));
-      return;
-    }
-    window.counterApi[method](
-      downloadCounterKey,
-      downloadCounterAction,
-      downloadCounterNamespace,
-      downloadCounterOptions,
-      (error,result)=>{
-        if(error) reject(error);
-        else if(!result || typeof result.value !== "number") reject(new Error("CounterAPI returned an invalid result."));
-        else resolve(result);
-      }
-    );
-  });
-}
 async function refreshDownloadCount(){
   const el=$("downloadCount");
   try{
-    const result=await counterCall("read");
-    el.textContent=result.value.toLocaleString();
-    el.title="Total Excel workbooks downloaded";
+    const response=await fetch(downloadCounterReadUrl+"&_="+Date.now(),{cache:"no-store"});
+    if(!response.ok) throw new Error("Counter API HTTP "+response.status);
+    const data=await response.json();
+    if(typeof data.value!=="number") throw new Error("Invalid counter response");
+    el.textContent=data.value.toLocaleString();
+    el.title="Total AFPL overtime workbooks downloaded by all visitors";
   }catch(error){
     el.textContent="—";
-    el.title="Counter unavailable: "+error.message;
-    console.error("CounterAPI read failed:",error);
+    el.title="Shared download count unavailable";
+    console.error("Shared download counter read failed:",error);
   }
 }
+
 async function trackWorkbookDownload(){
   const el=$("downloadCount");
+  el.title="Recording this workbook download…";
   try{
-    const result=await counterCall("increment");
-    el.textContent=result.value.toLocaleString();
-    el.title="Total Excel workbooks downloaded";
-  }catch(error){
-    console.error("CounterAPI increment failed:",error);
-    el.title="Download completed, but counter update failed";
+    // CounterAPI's pixel endpoint records a server-side event against the shared counter.
+    await new Promise((resolve,reject)=>{
+      const pixel=new Image();
+      const timeout=setTimeout(()=>reject(new Error("Counter event timed out")),10000);
+      pixel.onload=()=>{clearTimeout(timeout);resolve();};
+      pixel.onerror=()=>{clearTimeout(timeout);reject(new Error("Counter event failed"));};
+      pixel.src="https://counterapi.com/pixel.gif?ns=afpl-overtime.github.io&action=download&key=afpl-workbook&startNumber="+downloadCounterBase+"&_="+Date.now();
+    });
     await refreshDownloadCount();
+  }catch(error){
+    console.error("Shared download counter increment failed:",error);
+    el.title="Workbook downloaded; shared counter update failed";
   }
 }
 refreshDownloadCount();
